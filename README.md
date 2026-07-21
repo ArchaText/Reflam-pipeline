@@ -75,7 +75,7 @@ reflam/
 ├── .gitignore
 ├── reflam_pipeline.py        # the full pipeline: OCR call, normalization,
 │                              #   page-anchor detection, fuzzy line alignment,
-│                              #   hybrid GT decision, output writing
+│── line_segmentation.py      #  segment data pages , into lines using model pretrained on muharef data 
 ├── review_tool.html               # browser-based human review app
 
 

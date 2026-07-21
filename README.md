@@ -76,10 +76,8 @@ reflam/
 ├── reflam_pipeline.py        # the full pipeline: OCR call, normalization,
 │                              #   page-anchor detection, fuzzy line alignment,
 │                              #   hybrid GT decision, output writing
-├── review_tool/               # browser-based human review app
-├── docs/
-│   ├── RefLAM.pdf             # paper
-│   └── dataset_card.md        # AraMS-28k datasheet
+├── review_tool.html               # browser-based human review app
+
 
 ```
 

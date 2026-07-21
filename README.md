@@ -80,17 +80,16 @@ reflam/
 ├── docs/
 │   ├── RefLAM.pdf             # paper
 │   └── dataset_card.md        # AraMS-28k datasheet
-└── data/                       # gitignored — books not redistributed raw
-    ├── raw/
-    ├── ground_truth/
-    └── output/
+
 ```
 
 ## Installation
 
 ```bash
-git clone https://github.com/<you>/reflam.git
-cd reflam
+git clone https://github.com/ArchaText/Reflam-pipeline.git
+
+pyhton -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # add your GEMINI_API_KEYS
 ```

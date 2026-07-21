@@ -12,6 +12,13 @@ Usage:
     3-Run the command 
 
     python line_segmentation.py
+
+    requirements 
+    numpy>=1.19.0
+    matplotlib>=3.3.0
+    Pillow>=8.0.0
+    kraken>=3.0.0
+    torch>=1.9.0  # adjust to your hardware
 """
 
 import json

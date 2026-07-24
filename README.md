@@ -42,34 +42,10 @@ oversight sacrificed — every line, at every confidence level, is still
 reviewed by a person before release.
 
 ---
-
+AraMS28k_pipeline_v3.png
 ## Pipeline overview
 
-```
-Manuscript image ─┬─► Line segmentation (Kraken, Muharaf-pretrained) ─► cropped line images
-                   │
-Clean reference ──┼─► Gemini OCR (full page, layout-tagged) ─► ordered OCR lines
-   transcription   │
-                   ▼
-            ┌───────────────────────────────┐
-            │   Fuzzy alignment core        │
-            │   1. Page anchor search       │
-            │   2. Per-line fuzzy alignment │
-            │   3. Confidence scoring       │
-            └───────────────────────────────┘
-                   │
-                   ▼
-      Automatic pairing (GT text + image + score)
-             │                      │
-       score = 100%            score < 100%
-             │                      │
-     Fast human review      Detailed human review
-     (~3,000 lines/hr)         (manual correction)
-             │                      │
-             └────────┬─────────────┘
-                       ▼
-              Dataset store (JSON + images)
-```
+![Pipeline overview](docs/pipeline.png)
 
 Full stage-by-stage detail (page-anchor detection, greedy windowed
 alignment, thresholds) is in `docs/RefLAM.pdf`, Section 3.

@@ -55,13 +55,9 @@ alignment, thresholds) is in `docs/RefLAM.pdf`, Section 3.
 ## Repository Structure
 
 ```
-reflam/            — pipeline package (segmentation, OCR, normalize, align, confidence)
-tools/review_tool/  — browser-based human review app
-prompts/            — versioned Gemini OCR prompt(s)
-configs/            — alignment thresholds and pipeline settings
-docs/               — paper, pipeline overview, proof of the Confidence-100 rule
-examples/           — end-to-end usage notebook
-tests/              — unit + regression tests, including the Confidence-100 guarantee
+reflam/ — pipeline package (segmentation, OCR, normalize, align, confidence)
+tools/  — browser-based human review app
+docs/   — paper, pipeline overview, proof of the Confidence-100 rule
 ```
 
 ---
@@ -113,10 +109,6 @@ the normalized reference span — not just "very similar." This is what
 allows the review tool to treat a 100 score as *"verify segmentation
 only"* rather than *"re-read the line."*
 
-- Formal statement + proof: `docs/confidence_100_proof.md` (Proposition 1)
-- Empirically audited across all books in a dedicated confirmation
-  tool: zero observed errors (see paper Section 3.7)
-- Regression test: `tests/test_confidence_rule.py`
 
 **Important:** RefLAM does not auto-accept confidence-100 lines. The
 rule lets a reviewer move fast — it never bypasses inspection.

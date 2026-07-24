@@ -57,10 +57,8 @@ def reset_key_failure(key: str):
     """Reset failure counter on success (key is working again)."""
     if key in _key_failures:
         _key_failures[key] = 0
-# ─────────────────────────────────────────────────────────────────────────────
 
-# Google AI Studio uses a different endpoint than OpenRouter
-GEMINI_MODEL   = "gemini-3-flash-preview"   # or "gemini-1.5-flash", "gemini-1.5-pro"
+GEMINI_MODEL   = "gemini-3-flash-preview"   
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 IMG_QUALITY   = 90

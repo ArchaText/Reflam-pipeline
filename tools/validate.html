@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArMan-8K Validator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap');
+  :root {
+    --bg:#0f0f0f; --surface:#161616; --surface2:#1e1e1e; --border:#2a2a2a;
+    --text:#e8e0d0; --dim:#6b6460; --gold:#c9a84c; --green:#4caf7d;
+    --red:#cf6679; --yellow:#d4a843; --blue:#5b9bd5; --purple:#9b7fd4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+
+  /* TOP BAR */
+  #topbar{display:flex;align-items:center;padding:7px 12px;background:var(--surface);border-bottom:1px solid var(--border);gap:8px;flex-shrink:0;direction:ltr;}
+  #topbar h1{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:2px;white-space:nowrap;}
+  #page-selector{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:4px;font-family:inherit;font-size:11px;cursor:pointer;min-width:200px;}
+  .stat-pill{font-size:10px;padding:2px 7px;border-radius:3px;font-weight:700;white-space:nowrap;}
+  .s-total{background:#252525;color:#aaa;} .s-ok{background:#0f2a1a;color:var(--green);}
+  .s-miss{background:#2a0f0f;color:var(--red);} .s-low{background:#2a200a;color:var(--yellow);}
+  .s-done{background:#1a1a2a;color:var(--blue);}
+  .tbtn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:4px 10px;border-radius:4px;font-family:inherit;font-size:11px;cursor:pointer;white-space:nowrap;}
+  .tbtn:hover{border-color:#555;} .tbtn.active{background:var(--yellow);color:#000;border-color:var(--yellow);}
+  #save-page-btn{background:#1a3a1a;border:1px solid var(--green);color:var(--green);padding:4px 12px;border-radius:4px;font-family:inherit;font-size:11px;cursor:pointer;font-weight:700;}
+  #save-page-btn:hover{background:#2a4a2a;}
+  #save-page-btn.reviewed{background:#0f2a0f;color:#5a8a5a;border-color:#3a6a3a;cursor:default;}
+  #save-btn{background:var(--green);color:#000;border:none;padding:4px 14px;border-radius:4px;font-family:inherit;font-size:11px;cursor:pointer;font-weight:700;letter-spacing:1px;}
+  #save-btn:hover{background:#5dd090;}
+  #export-btn{background:var(--surface2);border:1px solid var(--border);color:var(--dim);padding:4px 10px;border-radius:4px;font-family:inherit;font-size:11px;cursor:pointer;}
+  #export-btn:hover{color:var(--text);border-color:#555;}
+  #stats-row{display:flex;gap:6px;margin:0 4px;}
+
+  /* MAIN */
+  #main{display:flex;flex:1;overflow:hidden;position:relative;}
+
+  /* EMPTY */
+  #empty-overlay{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;}
+  #empty-overlay h2{color:var(--gold);font-size:18px;letter-spacing:2px;}
+  #drop-zone{border:2px dashed #333;border-radius:8px;padding:24px 48px;cursor:pointer;text-align:center;transition:border-color .2s;direction:ltr;}
+  #drop-zone:hover{border-color:var(--gold);} #drop-zone .icon{font-size:32px;margin-bottom:6px;}
+  #drop-zone p{font-size:12px;color:var(--dim);}
+
+  /* LEFT: LINE LIST */
+  #lines-panel{width:400px;flex-shrink:0;overflow-y:auto;border-right:1px solid var(--border);}
+  .line-card{border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;}
+  .line-card:hover{background:#1a1a1a;}
+  .line-card.selected{background:#1c1c2e!important;border-right:3px solid var(--gold);}
+  .line-card.miss{background:#1e0e0e;} .line-card.low{background:#1a1600;}
+  .line-card.hi{background:#0a1a0f;} .line-card.validated{border-left:3px solid var(--green);}
+  .line-card.deleted{opacity:.4;}
+  .lc-head{display:flex;align-items:center;gap:5px;padding:5px 8px;border-bottom:1px solid #1e1e1e;direction:ltr;}
+  .lc-num{font-size:10px;color:var(--dim);min-width:30px;font-weight:600;}
+  .lc-badge{font-size:9px;padding:1px 4px;border-radius:2px;font-weight:700;letter-spacing:1px;}
+  .b-main{background:#1e2e3e;color:var(--blue);} .b-margin{background:#2e1e3e;color:var(--purple);}
+  .lc-gt{font-size:9px;color:var(--dim);}
+  .lc-score{font-size:11px;font-weight:700;margin-left:auto;}
+  .sc-miss{color:var(--red);} .sc-low{color:var(--yellow);} .sc-ok{color:var(--dim);} .sc-hi{color:var(--green);}
+  .lc-acts{display:flex;gap:3px;}
+  .lc-btn{width:20px;height:20px;border-radius:2px;border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;}
+  .lc-btn:hover{color:var(--text);border-color:#555;}
+  .lc-btn.g{color:var(--green);border-color:var(--green);} .lc-btn.r{color:var(--red);border-color:var(--red);}
+  .lc-body{padding:5px 8px;display:flex;flex-direction:column;gap:3px;}
+  .lc-row{display:flex;gap:6px;direction:ltr;}
+  .lc-lbl{font-size:9px;color:var(--dim);min-width:26px;padding-top:2px;letter-spacing:1px;flex-shrink:0;}
+  .lc-txt{font-family:'Amiri',serif;font-size:15px;line-height:1.5;direction:rtl;flex:1;word-break:break-word;color:#b0a898;}
+  .lc-txt.gt{color:var(--text);} .lc-txt.no{color:var(--dim);font-style:italic;font-size:12px;font-family:inherit;}
+
+  /* CENTER: GT CONTEXT */
+  #gt-panel{width:290px;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+  #gt-head{padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--border);font-size:10px;color:var(--dim);direction:ltr;display:flex;align-items:center;gap:6px;flex-shrink:0;}
+  #gt-head strong{color:var(--gold);}
+  #gt-range{color:var(--blue);font-size:10px;}
+  #gt-search{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:3px;font-family:inherit;font-size:10px;width:70px;direction:ltr;}
+  #gt-search-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:3px;font-family:inherit;font-size:10px;cursor:pointer;}
+  #gt-scroll{flex:1;overflow-y:auto;}
+  .gt-row{padding:5px 10px;border-bottom:1px solid #181818;display:flex;gap:8px;direction:ltr;user-select:text;}
+  .gt-row.matched{background:#0f2010;border-left:3px solid var(--green);}
+  .gt-row.page-ctx{background:#141414;}
+  .gt-row.highlight{background:#1a2a10;}
+  .gt-lnum{font-size:9px;color:var(--dim);min-width:30px;padding-top:2px;flex-shrink:0;}
+  .gt-txt{font-family:'Amiri',serif;font-size:14px;direction:rtl;line-height:1.5;color:var(--text);flex:1;word-break:break-word;user-select:text;cursor:text;}
+  .gt-row.matched .gt-txt{color:#a0e0b0;}
+  #gt-empty-msg{padding:16px;text-align:center;color:var(--dim);font-size:10px;direction:ltr;}
+
+  /* RIGHT: EDIT + IMAGE */
+  #right-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  #edit-panel{border-bottom:1px solid var(--border);background:var(--surface);padding:8px 12px;flex-shrink:0;}
+  #edit-head{font-size:10px;color:var(--dim);margin-bottom:5px;direction:ltr;display:flex;align-items:center;gap:8px;}
+  #edit-line-lbl{color:var(--gold);font-weight:700;}
+  #edit-score-lbl{font-weight:700;}
+  #edit-ocr{font-family:'Amiri',serif;font-size:16px;direction:rtl;color:#8888a0;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);min-height:24px;word-break:break-word;}
+  #edit-gt{font-family:'Amiri',serif;font-size:16px;background:#0a180a;border:1px solid #2a4a2a;color:var(--text);padding:6px 10px;border-radius:4px;width:100%;resize:vertical;min-height:50px;direction:rtl;line-height:1.6;outline:none;}
+  #edit-gt:focus{border-color:var(--green);}
+  #edit-hint{font-size:9px;color:var(--dim);margin-top:3px;direction:ltr;}
+
+  #img-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  #img-head{padding:5px 10px;background:var(--surface);border-bottom:1px solid var(--border);font-size:10px;color:var(--dim);direction:ltr;display:flex;align-items:center;gap:6px;flex-shrink:0;}
+  .zbtn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:2px 7px;border-radius:3px;cursor:pointer;font-family:inherit;font-size:11px;}
+  #img-box{flex:1;overflow:auto;padding:8px;background:#080808;}
+  #page-img{border-radius:3px;}
+
+  /* BOTTOM */
+  #bottombar{padding:4px 12px;background:var(--surface);border-top:1px solid var(--border);display:flex;gap:14px;flex-shrink:0;direction:ltr;align-items:center;}
+  .kh{font-size:10px;color:var(--dim);}
+  .kh kbd{background:#222;border:1px solid #444;padding:1px 4px;border-radius:2px;font-family:inherit;font-size:9px;color:var(--text);}
+  #prog{margin-left:auto;font-size:10px;color:var(--dim);}
+
+  ::-webkit-scrollbar{width:5px;height:5px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:3px;}
+
+  /* ── SEGMENTATION EDITOR ─────────────────── */
+  #seg-bar{padding:5px 10px;background:#0e1a0e;border-bottom:1px solid #2a4a2a;
+    font-size:10px;color:var(--dim);direction:ltr;display:none;
+    align-items:center;gap:6px;flex-shrink:0;}
+  #seg-bar.visible{display:flex;}
+  .sbtn{background:var(--surface2);border:1px solid var(--border);color:var(--text);
+    padding:3px 9px;border-radius:3px;font-family:inherit;font-size:10px;cursor:pointer;}
+  .sbtn:hover{border-color:#555;color:#fff;}
+  .sbtn.active{background:#1a3a1a;border-color:var(--green);color:var(--green);}
+  .sbtn.danger{border-color:var(--red);color:var(--red);}
+  .sbtn.danger:hover{background:#2a0f0f;}
+  #seg-status{font-size:10px;color:var(--gold);font-weight:600;margin-left:4px;}
+  #seg-line-info{font-size:10px;color:var(--dim);margin-left:auto;}
+
+  /* canvas wrapper — sits on top of image */
+  #img-wrap{position:relative;display:inline-block;}
+  #seg-canvas{position:absolute;top:0;left:0;cursor:crosshair;display:none;}
+  #seg-canvas.visible{display:block;}
+
+  /* seg line list in left panel when seg mode */
+  .seg-card{border-bottom:1px solid var(--border);cursor:pointer;padding:5px 8px;
+    direction:ltr;transition:background .1s;display:flex;align-items:center;gap:6px;}
+  .seg-card:hover{background:var(--surface2);}
+  .seg-card.sel{background:#1a2a1a;border-right:3px solid var(--green);}
+  .seg-card.reviewed{border-left:2px solid var(--green);}
+  .seg-card-id{font-size:10px;color:var(--gold);font-weight:700;min-width:28px;}
+  .seg-card-gt{font-family:'Amiri',serif;font-size:13px;direction:rtl;
+    flex:1;color:var(--text);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  .seg-card-pts{font-size:9px;color:var(--dim);}
+  #seg-gt-edit{font-family:'Amiri',serif;font-size:14px;background:#0a180a;
+    border:1px solid #2a4a2a;color:var(--text);padding:4px 8px;border-radius:3px;
+    width:100%;direction:rtl;outline:none;margin-top:4px;}
+  #seg-gt-edit:focus{border-color:var(--green);}
+
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>ARMAN-8K</h1>
+  <select id="page-selector" onchange="loadPage(this.value)"><option value="">— select page —</option></select>
+  <div id="stats-row">
+    <span class="stat-pill s-total" id="s-total">—</span>
+    <span class="stat-pill s-ok"    id="s-ok">—</span>
+    <span class="stat-pill s-miss"  id="s-miss">—</span>
+    <span class="stat-pill s-low"   id="s-low">—</span>
+    <span class="stat-pill s-done"  id="s-done">—</span>
+  </div>
+  <button class="tbtn active" id="filter-btn" onclick="toggleFilter()">⚡ Unreviewed only</button>
+  <button id="save-page-btn" onclick="markPageReviewed()">✓ Mark page reviewed</button>
+  <button class="tbtn" onclick="openJSON()">📂 Open JSON</button>
+  <input type="file" id="fi-json" accept=".json" style="display:none" onchange="loadJSONFallback(event)">
+  <button class="tbtn" onclick="document.getElementById('fi-gt').click()">📖 GT file</button>
+  <input type="file" id="fi-gt" accept=".txt" style="display:none" onchange="loadGTFile(event)">
+  <button class="tbtn" onclick="document.getElementById('fi-imgs').click()">🖼 Images</button>
+  <input type="file" id="fi-imgs" accept="image/*" multiple style="display:none" onchange="loadImages(event)">
+  <button id="save-btn" onclick="saveInPlace()" title="Save  (Ctrl+S)">💾 Save</button>
+  <button id="export-btn" onclick="exportDataset()" title="Download a separate copy">⬇ Export copy</button>
+  <button class="tbtn" id="seg-mode-btn" onclick="toggleSegMode()" title="Load segmentation JSON and edit polygons" style="border-color:#2a4a2a;color:#4a8a4a;">📐 Seg</button>
+  <input type="file" id="fi-seg" accept=".json" style="display:none" onchange="loadSegJSON(event)">
+</div>
+
+<div id="main">
+  <div id="empty-overlay">
+    <h2>ARMAN-8K VALIDATOR</h2>
+    <div id="drop-zone" onclick="openJSON()">
+      <div class="icon">📄</div>
+      <p><strong>Load ArMan_8K_dataset.json</strong></p>
+      <p style="margin-top:4px">click or drag & drop</p>
+    </div>
+    <p style="font-size:11px;color:#444;direction:ltr">Then load GT .txt file and page images</p>
+  </div>
+
+  <!-- LEFT -->
+  <div id="lines-panel"></div>
+
+  <!-- CENTER: GT -->
+  <div id="gt-panel">
+    <div id="gt-head">
+      GT&nbsp;<strong>CONTEXT</strong>
+      <span id="gt-range">—</span>
+      <input id="gt-search" type="number" placeholder="go to #" min="0"
+        onkeydown="if(e.key==='Enter'||event.key==='Enter')jumpGT(this.value)">
+      <button id="gt-search-btn" onclick="jumpGT(document.getElementById('gt-search').value)">→</button>
+    </div>
+    <div id="gt-scroll">
+      <div id="gt-empty-msg">Load ground_truth_10w.txt<br>to see context here</div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div id="right-panel">
+    <div id="edit-panel">
+      <div id="edit-head">
+        <span id="edit-line-lbl">SELECT A LINE</span>
+        <span id="edit-score-lbl"></span>
+        <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+          <button id="approve-btn" onclick="if(selectedIdx>=0)doApprove(selectedIdx)"
+            style="background:var(--surface2);border:1px solid var(--green);color:var(--green);padding:3px 10px;border-radius:3px;font-family:inherit;font-size:10px;cursor:pointer;font-weight:700"
+            title="Approve this line (A)">✓ Approve</button>
+          <button id="delete-btn" onclick="if(selectedIdx>=0)doDelete(selectedIdx)"
+            style="background:var(--surface2);border:1px solid var(--red);color:var(--red);padding:3px 10px;border-radius:3px;font-family:inherit;font-size:10px;cursor:pointer;font-weight:700"
+            title="Delete this line — removes it from dataset (D)">🗑 Delete line</button>
+        </div>
+      </div>
+      <div id="edit-ocr" dir="rtl">—</div>
+      <textarea id="edit-gt" dir="rtl"
+        placeholder="GT text — edit freely, or select+copy from GT context panel →"
+        oninput="onGtInput()" onkeydown="onGtKey(event)"></textarea>
+      <div id="edit-hint">↑↓ navigate · <kbd style="background:#222;border:1px solid #444;padding:0 3px;border-radius:2px">A</kbd> approve · <kbd style="background:#222;border:1px solid #444;padding:0 3px;border-radius:2px">D</kbd> delete · <kbd style="background:#222;border:1px solid #444;padding:0 3px;border-radius:2px">Tab</kbd> next problem · <kbd style="background:#222;border:1px solid #444;padding:0 3px;border-radius:2px">Ctrl+S</kbd> save</div>
+    </div>
+    <div id="img-panel">
+      <div id="img-head">
+        PAGE IMAGE
+        <button class="zbtn" onclick="zoom(-0.2)">−</button>
+        <button class="zbtn" onclick="zoom(0.2)">+</button>
+        <button class="zbtn" onclick="zoom(0)">fit</button>
+        <span id="zoom-lbl" style="font-size:10px;color:var(--dim)">100%</span>
+      </div>
+      <!-- Segmentation toolbar (hidden unless seg mode) -->
+      <div id="seg-bar">
+        <button class="sbtn active" id="seg-tool-select" onclick="setSegTool('select')">▶ Select</button>
+        <button class="sbtn" id="seg-tool-add" onclick="setSegTool('add')">＋ Add line</button>
+        <button class="sbtn danger" id="seg-del-line" onclick="segDeleteSelected()">🗑 Delete</button>
+        <span style="color:#444">|</span>
+        <span style="font-size:9px;color:var(--dim)">GT line:</span>
+        <input id="seg-gt-link" type="number" min="0" placeholder="auto"
+          style="width:55px;background:var(--surface2);border:1px solid var(--border);color:var(--gold);padding:2px 5px;border-radius:3px;font-family:inherit;font-size:11px;font-weight:700;"
+          onchange="segSetGTLink(this.value)" title="GT line_idx this seg line maps to (default = line_id)">
+        <span style="color:#444">|</span>
+        <span style="font-size:9px;color:var(--dim)">GT offset:</span>
+        <input id="seg-gt-offset" type="number" placeholder="0"
+          style="width:48px;background:var(--surface2);border:1px solid #4a3a1a;color:var(--yellow);padding:2px 5px;border-radius:3px;font-family:inherit;font-size:11px;font-weight:700;"
+          title="Shift all GT links on this page by this amount (e.g. -2 if 2 margin lines were deleted)">
+        <button class="sbtn" onclick="applyGTOffset()" style="border-color:#4a3a1a;color:var(--yellow);" title="Apply offset to all lines on this page">Apply</button>
+        <span id="seg-line-info" style="margin-left:auto;font-size:10px;color:var(--dim)">no seg loaded</span>
+      </div>
+      <div id="img-box">
+        <div id="img-wrap">
+          <img id="page-img" src="" style="display:none;width:100%" onload="onImgLoad()">
+          <canvas id="seg-canvas"></canvas>
+        </div>
+        <div id="no-img" style="color:#333;font-size:11px;padding:20px;text-align:center">Load images to see the manuscript</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="bottombar">
+  <span class="kh"><kbd>↑↓</kbd> navigate</span>
+  <span class="kh"><kbd>Tab</kbd> next problem</span>
+  <span class="kh"><kbd>A</kbd> approve</span>
+  <span class="kh"><kbd>D</kbd> delete</span>
+  <span class="kh"><kbd>F</kbd> filter</span>
+  <span class="kh"><kbd>E</kbd> focus edit</span>
+  <span class="kh"><kbd>Ctrl+S</kbd> export</span>
+  <span id="prog">—</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let dataset      = [];
+let pages        = {};        // pid -> [records]
+let pageReviewed = {};        // pid -> bool
+let gtLines      = [];        // ground_truth_10w.txt lines
+let images       = {};        // pid -> objectURL
+let fileHandle   = null;      // File System Access API handle — enables save-in-place
+let currentPage  = null;
+let currentLines = [];
+let visibleLines = [];
+let selectedIdx  = -1;        // index in currentLines
+let filterUnreviewed = true;  // default: show only unreviewed pages
+let pendingEdit  = false;
+let zoomScale    = 1.0;
+
+// page GT word range cache: pid -> {from, to} (GT line indices covering the page)
+let pageGTRange  = {};
+
+// ═══════════════════════════════════════════
+// FILE LOADING
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+// OPEN JSON  (File System Access API or fallback)
+// ═══════════════════════════════════════════
+async function openJSON() {
+  if (window.showOpenFilePicker) {
+    // Modern browsers: get a file handle so we can write back later
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: 'JSON', accept: {'application/json': ['.json']} }]
+      });
+      fileHandle = handle;
+      const file = await handle.getFile();
+      const text = await file.text();
+      parseAndLoad(text);
+      enableSaveBtn();
+    } catch(e) {
+      if (e.name !== 'AbortError') alert('Could not open file: ' + e);
+    }
+  } else {
+    // Fallback: classic file input (no save-in-place)
+    document.getElementById('fi-json').click();
+  }
+}
+
+// Fallback for browsers without File System Access API
+function loadJSONFallback(e) {
+  const f = e.target.files[0]; if (!f) return;
+  fileHandle = null;
+  const r = new FileReader();
+  r.onload = ev => parseAndLoad(ev.target.result);
+  r.readAsText(f);
+}
+
+function parseAndLoad(text) {
+  try {
+    dataset = JSON.parse(text);
+    pageReviewed = {};
+    for (const rec of dataset) {
+      if (rec.page_reviewed || rec._page_reviewed) pageReviewed[rec.page_id] = true;
+    }
+    buildPages();
+    document.getElementById('empty-overlay').style.display = 'none';
+  } catch(err) { alert('Invalid JSON: ' + err); }
+}
+
+function enableSaveBtn() {
+  const btn = document.getElementById('save-btn');
+  btn.disabled = false;
+  btn.title = 'Save changes directly to the open file (Ctrl+S)';
+}
+
+// ═══════════════════════════════════════════
+// SAVE IN PLACE  (writes directly to the open file)
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+// SAVE IN PLACE
+// If file was opened with File System Access API → write directly to disk
+// Otherwise → download (always works, never silently fails)
+// ═══════════════════════════════════════════
+async function saveInPlace() {
+  commitEdit();
+  syncToDataset();
+  const json = JSON.stringify(dataset, null, 2);
+
+  if (fileHandle) {
+    try {
+      let perm = await fileHandle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') perm = await fileHandle.requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') {
+        showToast('❌  Permission denied — downloading instead', 'var(--red)');
+        _download(json); return;
+      }
+      const writable = await fileHandle.createWritable();
+      await writable.write(json); await writable.close();
+      showToast('💾  Saved → ' + fileHandle.name, 'var(--green)');
+    } catch(e) {
+      showToast('❌  Save failed: ' + e.message, 'var(--red)');
+      console.error('saveInPlace error:', e);
+    }
+  } else {
+    _download(json);
+    showToast('⬇  Downloaded  (open file via 📂 Open JSON for save-in-place)', 'var(--yellow)');
+  }
+  // also save seg if loaded
+  if (segMode && segData) await segSaveJSON(true);
+}
+
+function _download(json) {
+  const blob = new Blob([json], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ArMan_8K_dataset_validated.json';
+  a.click();
+}
+
+function showToast(msg, color) {
+  // Reuse existing toast or create one
+  let t = document.getElementById('save-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'save-toast';
+    t.style.cssText = 'position:fixed;top:50px;right:16px;padding:8px 16px;border-radius:5px;font-size:11px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .25s;z-index:200;direction:ltr;letter-spacing:1px;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.background = 'var(--surface2)';
+  t.style.border = '1px solid ' + color;
+  t.style.color = color;
+  t.style.opacity = '1';
+  clearTimeout(t._tmr);
+  t._tmr = setTimeout(() => { t.style.opacity = '0'; }, 2500);
+}
+
+function loadGTFile(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    gtLines = ev.target.result.split('\n').map(l => l.trim());
+    computeAllPageGTRanges();
+    if (selectedIdx >= 0) renderGTContext(currentLines[selectedIdx]);
+  };
+  r.readAsText(f);
+}
+
+function loadImages(e) {
+  for (const f of e.target.files) {
+    images[f.name.replace(/\.[^.]+$/, '')] = URL.createObjectURL(f);
+  }
+  if (currentPage) updateImage();
+}
+
+// ═══════════════════════════════════════════
+// BUILD PAGES
+// ═══════════════════════════════════════════
+function buildPages() {
+  pages = {};
+  for (const rec of dataset) {
+    if (!pages[rec.page_id]) pages[rec.page_id] = [];
+    pages[rec.page_id].push(rec);
+  }
+  for (const pid in pages) pages[pid].sort((a,b) => a.line_idx - b.line_idx);
+
+  computeAllPageGTRanges();
+  rebuildSelector();
+
+  // Auto-load first unreviewed page
+  const toLoad = Object.keys(pages).sort().find(p => !pageReviewed[p])
+               || Object.keys(pages).sort()[0];
+  if (toLoad) {
+    document.getElementById('page-selector').value = toLoad;
+    loadPage(toLoad);
+  }
+}
+
+function rebuildSelector() {
+  const sel = document.getElementById('page-selector');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— select page —</option>';
+
+  for (const pid of Object.keys(pages).sort()) {
+    const isRev = !!pageReviewed[pid];
+    if (filterUnreviewed && isRev) continue;  // hide reviewed pages
+
+    const recs = pages[pid];
+    const m = recs.filter(r => !r.gt_raw).length;
+    const l = recs.filter(r => r.gt_raw && r.confidence < 80).length;
+    const opt = document.createElement('option');
+    opt.value = pid;
+    const mark = isRev ? '✓ ' : '';
+    opt.textContent = `${mark}${pid}  ${m?'●'+m+'M ':''} ${l?'◐'+l+'L':''}`;
+    if (isRev) opt.style.color = '#4a6a4a';
+    else if (m) opt.style.color = '#cf6679';
+    else if (l) opt.style.color = '#d4a843';
+    sel.appendChild(opt);
+  }
+  if (cur) sel.value = cur;
+}
+
+// ═══════════════════════════════════════════
+// GT RANGE COMPUTATION
+// Figures out which GT lines cover each page
+// by looking at matched gt_lines_used values
+// ═══════════════════════════════════════════
+function computeAllPageGTRanges() {
+  pageGTRange = {};
+  for (const pid in pages) {
+    const recs = pages[pid];
+    let minLine = Infinity, maxLine = -Infinity;
+    for (const rec of recs) {
+      if (!rec.gt_lines_used) continue;
+      const parts = rec.gt_lines_used.split('-').map(Number);
+      const lo = parts[0], hi = parts[parts.length - 1];
+      if (lo < minLine) minLine = lo;
+      if (hi > maxLine) maxLine = hi;
+    }
+    if (minLine !== Infinity) {
+      // Add ±5 lines of extra context
+      pageGTRange[pid] = { from: Math.max(0, minLine - 5), to: maxLine + 5 };
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// LOAD PAGE
+// ═══════════════════════════════════════════
+function loadPage(pid) {
+  if (!pid || !pages[pid]) return;
+  commitEdit();
+
+  // flush seg edits for the OLD page before switching
+  if (typeof segMode !== 'undefined' && segMode && segPageLines.length && currentPage) {
+    const prevEntry = _findSegEntry(currentPage);
+    if (prevEntry) {
+      segPageLines.forEach(ln => { delete ln._rect; });
+      prevEntry.lines = JSON.parse(JSON.stringify(segPageLines));
+    }
+  }
+
+  currentPage  = pid;
+  currentLines = pages[pid];
+  selectedIdx  = -1;
+  buildVisible();
+  renderLines();
+  updateStats();
+  updateImage();
+  clearEditPanel();
+  updateSavePageBtn();
+  // load seg for new page
+  if (typeof segMode !== 'undefined' && segMode) {
+    setTimeout(() => { _loadSegForPage(); renderSegList(); redrawCanvas(); }, 60);
+  }
+}
+
+function buildVisible() {
+  visibleLines = currentLines; // show all lines within selected page
+}
+
+// ═══════════════════════════════════════════
+// RENDER LINE LIST
+// ═══════════════════════════════════════════
+function renderLines() {
+  const panel = document.getElementById('lines-panel');
+  panel.innerHTML = '';
+  visibleLines.forEach(rec => {
+    const ri    = currentLines.indexOf(rec);
+    const isMiss = !rec.gt_raw;
+    const sc     = rec.confidence || 0;
+    const card   = document.createElement('div');
+    card.className = 'line-card'
+      + (isMiss ? ' miss' : sc >= 90 ? ' hi' : sc < 80 ? ' low' : '')
+      + (rec._validated ? ' validated' : '')
+      + (rec._deleted   ? ' deleted'   : '')
+      + (ri === selectedIdx ? ' selected' : '');
+    card.dataset.ri = ri;
+    card.onclick = () => selectLine(ri);
+
+    const scCls  = isMiss ? 'sc-miss' : sc >= 90 ? 'sc-hi' : sc >= 72 ? 'sc-ok' : 'sc-low';
+    const scTxt  = isMiss ? 'MISS' : sc.toFixed(1);
+    card.innerHTML = `
+      <div class="lc-head">
+        <span class="lc-num">L${String(rec.line_idx).padStart(3,'0')}</span>
+        <span class="lc-badge b-${rec.line_type}">${rec.line_type}</span>
+        ${rec.gt_lines_used ? `<span class="lc-gt">GT[${rec.gt_lines_used}]</span>` : '<span class="lc-gt" style="color:var(--red)">no match</span>'}
+        <span class="lc-score ${scCls}">${scTxt}</span>
+        <div class="lc-acts">
+          <button class="lc-btn ${rec._validated?'g':''}" title="Approve (A)"
+            onclick="event.stopPropagation();doApprove(${ri})">✓</button>
+          <button class="lc-btn r" title="Delete line (D)" style="font-size:13px;font-weight:700;${rec._deleted?'background:var(--red);color:#000;':''}"
+            onclick="event.stopPropagation();doDelete(${ri})">🗑</button>
+        </div>
+      </div>
+      <div class="lc-body">
+        <div class="lc-row">
+          <span class="lc-lbl">OCR</span>
+          <span class="lc-txt">${esc(rec.gemini_raw||'')}</span>
+        </div>
+        <div class="lc-row">
+          <span class="lc-lbl">GT</span>
+          ${isMiss
+            ? '<span class="lc-txt no">— no match —</span>'
+            : `<span class="lc-txt gt">${esc(rec.gt_raw)}</span>`}
+        </div>
+      </div>`;
+    panel.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════
+// SELECT LINE
+// ═══════════════════════════════════════════
+function selectLine(ri) {
+  commitEdit();
+  selectedIdx = ri;
+  renderLines();
+  scrollCardIntoView(ri);
+  loadEditPanel(currentLines[ri]);
+  renderGTContext(currentLines[ri]);
+  // highlight matching seg polygon if seg mode active
+  if (segMode && segPageLines.length) {
+    const lineIdx = currentLines[ri] ? currentLines[ri].line_idx : ri;
+    // match by gt_line_idx first, then by position order
+    let si = segPageLines.findIndex(ln => ln.gt_line_idx === lineIdx);
+    if (si < 0) si = Math.min(ri, segPageLines.length - 1);
+    segSelected = si;
+    redrawCanvas();
+    // update gt-link field
+    document.getElementById('seg-gt-link').value =
+      segPageLines[si].gt_line_idx ?? '';
+  }
+}
+
+function scrollCardIntoView(ri) {
+  const el = document.querySelector(`.line-card[data-ri="${ri}"]`);
+  if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
+// ═══════════════════════════════════════════
+// EDIT PANEL
+// ═══════════════════════════════════════════
+function loadEditPanel(rec) {
+  const isMiss = !rec.gt_raw && !rec._deleted;
+  const sc     = rec.confidence || 0;
+  const scTxt  = rec._deleted ? 'DELETED' : isMiss ? 'MISS' : sc.toFixed(1) + '%';
+  const scCol  = rec._deleted ? 'var(--red)' : isMiss ? 'var(--red)' : sc >= 90 ? 'var(--green)' : sc < 80 ? 'var(--yellow)' : 'var(--dim)';
+
+  document.getElementById('edit-line-lbl').textContent =
+    `L${String(rec.line_idx).padStart(3,'0')} [${rec.line_type}] GT[${rec.gt_lines_used||'—'}]`;
+  const sl = document.getElementById('edit-score-lbl');
+  sl.textContent = scTxt; sl.style.color = scCol;
+  document.getElementById('edit-ocr').textContent = rec.gemini_raw || '—';
+  document.getElementById('edit-gt').value = rec.gt_raw || '';
+  pendingEdit = false;
+  updateEditBtns(rec);
+}
+
+function clearEditPanel() {
+  document.getElementById('edit-line-lbl').textContent = 'SELECT A LINE';
+  document.getElementById('edit-score-lbl').textContent = '';
+  document.getElementById('edit-ocr').textContent = '—';
+  document.getElementById('edit-gt').value = '';
+}
+
+function onGtInput() {
+  pendingEdit = true;
+  if (selectedIdx >= 0) currentLines[selectedIdx]._edited = true;
+}
+
+function onGtKey(e) {
+  if (e.key === 'Enter' && e.ctrlKey) {
+    e.preventDefault();
+    commitEdit();
+    doApprove(selectedIdx);
+  }
+}
+
+function commitEdit() {
+  if (!pendingEdit || selectedIdx < 0) return;
+  const val = document.getElementById('edit-gt').value.trim();
+  currentLines[selectedIdx].gt_raw = val;
+  currentLines[selectedIdx]._edited = true;
+  if (val) currentLines[selectedIdx]._validated = true;
+  pendingEdit = false;
+  // update card GT text in-place
+  const gtSpan = document.querySelector(`.line-card[data-ri="${selectedIdx}"] .lc-txt.gt, .line-card[data-ri="${selectedIdx}"] .lc-txt.no`);
+  if (gtSpan) { gtSpan.className = 'lc-txt gt'; gtSpan.textContent = val || '—'; }
+  if (val) {
+    const card = document.querySelector(`.line-card[data-ri="${selectedIdx}"]`);
+    if (card) card.classList.add('validated');
+  }
+}
+
+// ═══════════════════════════════════════════
+// GT CONTEXT PANEL
+// For MATCHED lines: show ±6 lines around match
+// For MISS lines: show the whole page GT range
+// GT text is selectable/copyable — no auto-paste
+// ═══════════════════════════════════════════
+function renderGTContext(rec) {
+  const scroll  = document.getElementById('gt-scroll');
+  const rangeEl = document.getElementById('gt-range');
+
+  if (!gtLines.length) {
+    scroll.innerHTML = '<div id="gt-empty-msg">Load ground_truth_10w.txt<br>to see context here</div>';
+    rangeEl.textContent = '—';
+    return;
+  }
+
+  const isMiss = !rec.gt_raw || !rec.gt_lines_used;
+  let from, to, matchStart = -1, matchEnd = -1;
+
+  if (!isMiss) {
+    // Matched line — show ±6 lines around the match
+    const parts = rec.gt_lines_used.split('-').map(Number);
+    matchStart = parts[0];
+    matchEnd   = parts[parts.length - 1];
+    from = Math.max(0, matchStart - 6);
+    to   = Math.min(gtLines.length - 1, matchEnd + 6);
+    rangeEl.textContent = `GT[${matchStart}–${matchEnd}]`;
+  } else {
+    // MISS — show the full page GT range so user can find the right line
+    const range = pageGTRange[currentPage];
+    if (range) {
+      from = range.from;
+      to   = range.to;
+      rangeEl.textContent = `page range GT[${from}–${to}]`;
+    } else {
+      // No range computed — show a wide window from wherever we are
+      from = 0; to = Math.min(50, gtLines.length - 1);
+      rangeEl.textContent = `GT[${from}–${to}]`;
+    }
+  }
+
+  renderGTLines(from, to, matchStart, matchEnd);
+}
+
+function renderGTLines(from, to, matchStart, matchEnd) {
+  const scroll = document.getElementById('gt-scroll');
+  scroll.innerHTML = '';
+  for (let i = from; i <= to; i++) {
+    if (!gtLines[i] && gtLines[i] !== '') continue;
+    const row = document.createElement('div');
+    const isMatch = matchStart >= 0 && i >= matchStart && i <= matchEnd;
+    row.className = 'gt-row ' + (isMatch ? 'matched' : 'page-ctx');
+    // Selectable text — user copies manually, no click-to-paste
+    row.innerHTML = `<span class="gt-lnum">${i}</span><span class="gt-txt">${esc(gtLines[i]||'')}</span>`;
+    scroll.appendChild(row);
+  }
+  // Scroll to match or top
+  if (matchStart >= 0) {
+    const el = scroll.querySelector('.matched');
+    if (el) el.scrollIntoView({ block: 'center' });
+  } else {
+    scroll.scrollTop = 0;
+  }
+}
+
+function jumpGT(val) {
+  const n = parseInt(val);
+  if (isNaN(n) || !gtLines.length) return;
+  const from = Math.max(0, n - 8);
+  const to   = Math.min(gtLines.length - 1, n + 8);
+  renderGTLines(from, to, n, n);
+  document.getElementById('gt-range').textContent = `jumped to GT[${n}]`;
+}
+
+// ═══════════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════════
+function doApprove(ri) {
+  commitEdit();
+  const rec = currentLines[ri];
+  rec._validated = !rec._validated;
+  rec._deleted   = false;
+  renderLines(); updateStats();
+  updateEditBtns(rec);
+}
+
+function doDelete(ri) {
+  commitEdit();
+  const rec = currentLines[ri];
+  rec._deleted   = !rec._deleted;
+  rec._validated = false;
+  if (rec._deleted) {
+    rec.gt_raw = '';
+    rec.confidence = 0;
+    // Clear the edit textarea too
+    document.getElementById('edit-gt').value = '';
+  }
+  renderLines(); updateStats();
+  updateEditBtns(rec);
+}
+
+function updateEditBtns(rec) {
+  const delBtn = document.getElementById('delete-btn');
+  const appBtn = document.getElementById('approve-btn');
+  if (!delBtn || !appBtn) return;
+  if (rec && rec._deleted) {
+    delBtn.style.background = 'var(--red)';
+    delBtn.style.color = '#000';
+    delBtn.textContent = '🗑 Deleted (click to undo)';
+  } else {
+    delBtn.style.background = 'var(--surface2)';
+    delBtn.style.color = 'var(--red)';
+    delBtn.textContent = '🗑 Delete line';
+  }
+  if (rec && rec._validated) {
+    appBtn.style.background = 'var(--green)';
+    appBtn.style.color = '#000';
+    appBtn.textContent = '✓ Approved';
+  } else {
+    appBtn.style.background = 'var(--surface2)';
+    appBtn.style.color = 'var(--green)';
+    appBtn.textContent = '✓ Approve';
+  }
+}
+
+// ═══════════════════════════════════════════
+// MARK PAGE REVIEWED
+// ═══════════════════════════════════════════
+function markPageReviewed() {
+  if (!currentPage) return;
+  const already = !!pageReviewed[currentPage];
+  if (already) return; // already reviewed, button does nothing
+
+  commitEdit();
+  pageReviewed[currentPage] = true;
+
+  // Mark all records for this page
+  for (const rec of currentLines) {
+    rec.page_reviewed = true;
+  }
+  // Also mark in dataset
+  for (const rec of dataset) {
+    if (rec.page_id === currentPage) rec.page_reviewed = true;
+  }
+
+  updateSavePageBtn();
+  rebuildSelector();
+  updateStats();
+
+  // Auto-advance to next unreviewed page
+  const nextPid = Object.keys(pages).sort().find(p => !pageReviewed[p]);
+  if (nextPid) {
+    document.getElementById('page-selector').value = nextPid;
+    loadPage(nextPid);
+  }
+}
+
+function updateSavePageBtn() {
+  const btn = document.getElementById('save-page-btn');
+  const isRev = currentPage && pageReviewed[currentPage];
+  btn.textContent = isRev ? '✓ Reviewed' : '✓ Mark page reviewed';
+  btn.className   = isRev ? 'reviewed'   : '';
+  btn.id = 'save-page-btn';
+  if (!isRev) btn.onclick = markPageReviewed;
+  else        btn.onclick = null;
+}
+
+function toggleFilter() {
+  filterUnreviewed = !filterUnreviewed;
+  document.getElementById('filter-btn').classList.toggle('active', filterUnreviewed);
+  rebuildSelector();
+}
+
+// ═══════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && (e.key==='s'||e.key==='S')) { e.preventDefault(); saveInPlace(); return; }
+
+  const inInput = ['TEXTAREA','INPUT','SELECT'].includes(e.target.tagName);
+  if (e.target.id === 'edit-gt') {
+    if (e.key==='Enter' && e.ctrlKey) return; // handled by onGtKey
+    if (e.key==='Escape') { e.target.blur(); return; }
+    return; // let user type freely
+  }
+  if (inInput) return;
+
+  if (e.key==='ArrowDown'||e.key==='ArrowUp') {
+    e.preventDefault();
+    const vis = visibleLines;
+    const cur = vis.findIndex(r => currentLines.indexOf(r)===selectedIdx);
+    const nxt = e.key==='ArrowDown' ? Math.min(cur+1,vis.length-1) : Math.max(cur-1,0);
+    if (nxt!==cur && vis[nxt]) selectLine(currentLines.indexOf(vis[nxt]));
+    return;
+  }
+  if (e.key==='Tab') {
+    e.preventDefault();
+    const probs = currentLines.map((r,i)=>({r,i}))
+      .filter(({r})=>!r.gt_raw||(r.confidence<80&&!r._validated));
+    const cur = probs.findIndex(({i})=>i>selectedIdx);
+    const nxt = cur>=0 ? probs[cur] : probs[0];
+    if (nxt) selectLine(nxt.i);
+    return;
+  }
+  if (e.key==='a'||e.key==='A') { if (selectedIdx>=0) doApprove(selectedIdx); }
+  if (e.key==='d'||e.key==='D') { if (selectedIdx>=0) doDelete(selectedIdx); }
+  if (e.key==='e'||e.key==='E') { document.getElementById('edit-gt').focus(); }
+  if (e.key==='f'||e.key==='F') toggleFilter();
+});
+
+// ═══════════════════════════════════════════
+// IMAGE
+// ═══════════════════════════════════════════
+function updateImage() {
+  const url = images[currentPage];
+  const img = document.getElementById('page-img');
+  const no  = document.getElementById('no-img');
+  if (url) { img.src=url; img.style.display='block'; img.style.width=(zoomScale*100)+'%'; no.style.display='none'; }
+  else      { img.style.display='none'; no.style.display='block'; }
+}
+function zoom(d) {
+  zoomScale = d===0 ? 1.0 : Math.max(0.2,Math.min(4,zoomScale+d));
+  document.getElementById('zoom-lbl').textContent = Math.round(zoomScale*100)+'%';
+  const img = document.getElementById('page-img');
+  if (img) img.style.width = (zoomScale*100)+'%';
+  _segResizeCanvas();
+}
+
+// ═══════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════
+function updateStats() {
+  const r = currentLines;
+  const total   = r.length;
+  const matched = r.filter(x=>x.gt_raw).length;
+  const miss    = total-matched;
+  const low     = r.filter(x=>x.gt_raw&&x.confidence<80&&!x._validated).length;
+  const done    = r.filter(x=>x._validated).length;
+  document.getElementById('s-total').textContent = total+' lines';
+  document.getElementById('s-ok').textContent    = matched+' matched';
+  document.getElementById('s-miss').textContent  = miss+' miss';
+  document.getElementById('s-low').textContent   = low+' low';
+  document.getElementById('s-done').textContent  = done+' done';
+  document.getElementById('prog').textContent    =
+    `Page: ${done}/${total} (${total?Math.round(done/total*100):0}%) · `+
+    `Reviewed pages: ${Object.values(pageReviewed).filter(Boolean).length}/${Object.keys(pages).length}`;
+}
+
+// ═══════════════════════════════════════════
+// SYNC current page edits back into dataset[]
+// Must be called before any save operation
+// ═══════════════════════════════════════════
+function syncToDataset() {
+  for (const rec of currentLines) {
+    const orig = dataset.find(d => d.page_id === rec.page_id && d.line_idx === rec.line_idx);
+    if (orig) {
+      orig.gt_raw        = rec.gt_raw;
+      orig.confidence    = rec.confidence;
+      orig._validated    = rec._validated    || false;
+      orig._edited       = rec._edited       || false;
+      orig._deleted      = rec._deleted      || false;
+      orig.page_reviewed = rec.page_reviewed || pageReviewed[rec.page_id] || false;
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// EXPORT  (always works — downloads a copy)
+// ═══════════════════════════════════════════
+function exportDataset() {
+  commitEdit();
+  syncToDataset();
+  const blob = new Blob([JSON.stringify(dataset,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ArMan_8K_dataset_validated.json';
+  a.click();
+  showToast('⬇  Downloaded ArMan_8K_dataset_validated.json', 'var(--yellow)');
+}
+
+// ═══════════════════════════════════════════
+// DRAG & DROP
+// ═══════════════════════════════════════════
+document.addEventListener('dragover', e=>e.preventDefault());
+document.addEventListener('drop', e=>{
+  e.preventDefault();
+  const files = [...e.dataTransfer.files];
+  const json = files.find(f=>f.name.endsWith('.json'));
+  const gt   = files.find(f=>f.name.endsWith('.txt'));
+  const imgs = files.filter(f=>f.type.startsWith('image/'));
+  if (json) { const r = new FileReader(); r.onload = ev => { parseAndLoad(ev.target.result); document.getElementById('empty-overlay').style.display='none'; }; r.readAsText(json); }
+  if (gt)   loadGTFile({target:{files:[gt]}});
+  for (const img of imgs) images[img.name.replace(/\.[^.]+$/,'')]=URL.createObjectURL(img);
+  if (imgs.length && currentPage) updateImage();
+  if (json) document.getElementById('empty-overlay').style.display='none';
+});
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ═══════════════════════════════════════════════════════════
+// SEGMENTATION EDITOR — clean rewrite
+//
+// line_id     = seg model's ID, read-only, never changes
+// gt_line_idx = which GT line_idx this maps to
+//               DEFAULT = same as line_id (auto, no need to set)
+//               change only when they differ
+// _deleted    = true → hidden from canvas, kept in JSON
+// ═══════════════════════════════════════════════════════════
+let segMode      = false;
+let segData      = null;      // full loaded seg JSON (array of pages)
+let segPageLines = [];        // lines for current page (deep copy, mutable)
+let segSelected  = -1;        // index into segPageLines (visible lines only)
+let segTool      = 'select';  // 'select' | 'add'
+let segDragging  = null;      // {lineIdx, cornerIdx} while dragging
+let segNewPoly   = null;      // [pt] while drawing new line (2-click)
+let segHandle    = null;      // FileSystemFileHandle for save-in-place
+let segDirty     = false;
+let segTooltip   = { visible:false, x:0, y:0, text:'' };
+
+const PT_RADIUS  = 6;
+const HIT_RADIUS = 12;
+
+// ── helper: effective gt_line_idx (default = line_id) ─────
+function segGT(ln) {
+  return ln.gt_line_idx != null ? ln.gt_line_idx : ln.line_id;
+}
+
+// ── visible lines (non-deleted) ────────────────────────────
+function segVisible() {
+  return segPageLines.filter(ln => !ln._deleted);
+}
+
+// ── toggle seg mode ────────────────────────────────────────
+function toggleSegMode() {
+  if (!segMode) {
+    if (window.showOpenFilePicker) {
+      window.showOpenFilePicker({
+        types:[{description:'Seg JSON',accept:{'application/json':['.json']}}]
+      }).then(async ([h]) => {
+        segHandle = h;
+        _initSeg(await (await h.getFile()).text());
+      }).catch(e => { if(e.name!=='AbortError') alert('Cannot open: '+e); });
+    } else {
+      document.getElementById('fi-seg').click();
+    }
+  } else {
+    _exitSegMode();
+  }
+}
+
+function loadSegJSON(e) {
+  const f = e.target.files[0]; if(!f) return;
+  segHandle = null;
+  const r = new FileReader();
+  r.onload = ev => _initSeg(ev.target.result);
+  r.readAsText(f);
+}
+
+function _initSeg(text) {
+  try { segData = JSON.parse(text); }
+  catch(e) { alert('Invalid seg JSON: '+e); return; }
+  segMode = true;
+  document.getElementById('seg-mode-btn').style.cssText =
+    'background:#1a3a1a;color:var(--green);border-color:var(--green);';
+  document.getElementById('seg-bar').classList.add('visible');
+  _loadSegForPage();
+}
+
+function _exitSegMode() {
+  segMode = false; segData = null; segPageLines = [];
+  segSelected = -1; segNewPoly = null;
+  document.getElementById('seg-mode-btn').style.cssText =
+    'border-color:#2a4a2a;color:#4a8a4a;';
+  document.getElementById('seg-bar').classList.remove('visible');
+  const cv = document.getElementById('seg-canvas');
+  cv.classList.remove('visible');
+  cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  document.getElementById('seg-line-info').textContent = 'no seg loaded';
+}
+
+// ── load seg lines for current page ───────────────────────
+function _loadSegForPage() {
+  if (!segData || !currentPage) return;
+  const entry = _findSegEntry(currentPage);
+  if (!entry) {
+    segPageLines = [];
+    document.getElementById('seg-line-info').textContent = `no seg for ${currentPage}`;
+    redrawCanvas(); return;
+  }
+  segPageLines = JSON.parse(JSON.stringify(entry.lines || []));
+  segSelected  = -1;
+  const total  = Array.isArray(segData) ? segData.length : 1;
+  const vis    = segVisible().length;
+  document.getElementById('seg-line-info').textContent =
+    `${vis} lines · ${total} pages loaded`;
+  redrawCanvas();
+}
+
+// ── page matching ──────────────────────────────────────────
+function _segMatchPage(imgPath, pageId) {
+  if (!imgPath) return false;
+  const stem = imgPath.split('/').pop().replace(/\.[^.]+$/,'');
+  // exact stem match — safest
+  if (stem === pageId) return true;
+  // one fully contains the other (handles path prefix differences)
+  if (stem.includes(pageId) || pageId.includes(stem)) return true;
+  return false;
+}
+
+function _findSegEntry(pageId) {
+  if (!segData) return null;
+  const arr = Array.isArray(segData) ? segData : [segData];
+
+  // name match only — no position fallback (too dangerous, wrong seg on wrong page)
+  const byName = arr.find(e => _segMatchPage(e.image, pageId));
+  if (byName) return byName;
+
+  // no match — log clearly so user knows
+  console.warn(`[seg] No seg entry found for "${pageId}". Checked ${arr.length} entries.`);
+  console.warn(`[seg] Available images:`, arr.slice(0,5).map(e=>e.image));
+  return null;
+}
+
+// ── renderSegList no-op (normal OCR list always shown) ─────
+function renderSegList() {}
+
+// ── select seg line by its index in segPageLines ──────────
+function segSelectLine(i) {
+  segSelected = i;
+  const ln = segPageLines[i];
+
+  // update GT link input — show effective gt
+  document.getElementById('seg-gt-link').value =
+    ln.gt_line_idx != null ? ln.gt_line_idx : '';
+  document.getElementById('seg-gt-link').placeholder =
+    `auto (${ln.line_id})`;
+
+  // highlight the matching OCR card
+  const gtIdx = segGT(ln);
+  const ri = currentLines.findIndex(r => r.line_idx === gtIdx);
+  if (ri >= 0) {
+    selectedIdx = ri;
+    renderLines();
+    scrollCardIntoView(ri);
+    loadEditPanel(currentLines[ri]);
+    renderGTContext(currentLines[ri]);
+  } else {
+    document.getElementById('edit-line-lbl').textContent =
+      `Seg line_id=${ln.line_id}  gt=${gtIdx}  — GT line not found`;
+  }
+  redrawCanvas();
+}
+
+// ── change GT mapping for selected line ────────────────────
+function segSetGTLink(val) {
+  if (segSelected < 0) return;
+  const ln = segPageLines[segSelected];
+  ln.gt_line_idx = (val === '' || val == null) ? null : parseInt(val);
+  segDirty = true;
+  segSelectLine(segSelected);
+}
+
+// ── shift all GT links on current page by offset ───────────
+function applyGTOffset() {
+  const val = parseInt(document.getElementById('seg-gt-offset').value);
+  if (isNaN(val) || val === 0) return;
+  let changed = 0;
+  segPageLines.forEach(ln => {
+    if (ln._deleted) return;
+    const current = segGT(ln);          // effective GT (default or explicit)
+    const next    = current + val;
+    ln.gt_line_idx = Math.max(0, next); // never go below 0
+    changed++;
+  });
+  segDirty = true;
+  document.getElementById('seg-gt-offset').value = '';
+  // refresh selected line panel if one is selected
+  if (segSelected >= 0) segSelectLine(segSelected);
+  else redrawCanvas();
+  showToast(`GT offset ${val > 0 ? '+' : ''}${val} applied to ${changed} lines`, 'var(--yellow)');
+}
+
+// ── delete selected seg line (soft delete) ────────────────
+function segDeleteSelected() {
+  if (segSelected < 0) return;
+  const ln = segPageLines[segSelected];
+  ln._deleted = true;
+  segSelected = -1;
+  segDirty    = true;
+  document.getElementById('seg-gt-link').value = '';
+  document.getElementById('seg-gt-link').placeholder = 'auto';
+  document.getElementById('seg-line-info').textContent =
+    `${segVisible().length} lines · ${Array.isArray(segData)?segData.length:1} pages loaded`;
+  redrawCanvas();
+}
+
+// ── tool mode ─────────────────────────────────────────────
+function setSegTool(t) {
+  segTool    = t;
+  segNewPoly = t === 'add' ? [] : null;
+  document.getElementById('seg-tool-select').classList.toggle('active', t==='select');
+  document.getElementById('seg-tool-add').classList.toggle('active',   t==='add');
+  document.getElementById('seg-canvas').style.cursor = t==='add' ? 'crosshair' : 'default';
+  redrawCanvas();
+}
+
+// ── image load ────────────────────────────────────────────
+function onImgLoad() { if (segMode) redrawCanvas(); }
+
+// ── bounding rect from polygon or baseline ────────────────
+function getRect(ln) {
+  // bbox_corrected = user's manual correction, takes priority
+  if (ln.bbox_corrected) return ln.bbox_corrected;
+  // fallback: bounding box of original polygon
+  const poly = ln.boundary_polygon || [];
+  if (poly.length >= 2) {
+    const xs = poly.map(p=>p[0]), ys = poly.map(p=>p[1]);
+    return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+  }
+  const bl = ln.baseline || [];
+  if (bl.length >= 2) {
+    const xs = bl.map(p=>p[0]), ys = bl.map(p=>p[1]);
+    return [Math.min(...xs),Math.min(...ys)-20,Math.max(...xs),Math.max(...ys)+20];
+  }
+  return null;
+}
+
+// corners: 0=TL 1=TR 2=BR 3=BL
+function rectCorners(r) {
+  return [[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]];
+}
+
+// ── draw canvas ───────────────────────────────────────────
+function redrawCanvas() {
+  const cv  = document.getElementById('seg-canvas');
+  const img = document.getElementById('page-img');
+  if (!cv || !img.naturalWidth) return;
+  if (!segMode) { cv.classList.remove('visible'); return; }
+
+  cv.classList.add('visible');
+  cv.width        = img.naturalWidth;
+  cv.height       = img.naturalHeight;
+  cv.style.width  = img.offsetWidth  + 'px';
+  cv.style.height = img.offsetHeight + 'px';
+
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  segPageLines.forEach((ln, i) => {
+    if (ln._deleted) return;
+    const isSel = i === segSelected;
+    const r = getRect(ln);
+    if (!r) return;
+    const [x0,y0,x1,y1] = r;
+    const gt = segGT(ln);
+
+    if (!isSel) {
+      // faint box — blue tint if manually corrected, green if original
+      ctx.strokeStyle = ln.bbox_corrected
+        ? 'rgba(80,140,255,0.30)'
+        : 'rgba(80,180,100,0.18)';
+      ctx.lineWidth   = ln.bbox_corrected ? 1.5 : 1;
+      ctx.strokeRect(x0, y0, x1-x0, y1-y0);
+      return;
+    }
+
+    // selected — bright box
+    ctx.fillStyle   = 'rgba(255,200,60,0.08)';
+    ctx.strokeStyle = '#ffd040';
+    ctx.lineWidth   = 2;
+    ctx.fillRect(x0,y0,x1-x0,y1-y0);
+    ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+
+    // 4 corner handles
+    rectCorners(r).forEach(([cx,cy]) => {
+      ctx.beginPath(); ctx.arc(cx,cy,PT_RADIUS+1,0,Math.PI*2);
+      ctx.fillStyle='#ffd040'; ctx.fill();
+      ctx.strokeStyle='#111'; ctx.lineWidth=1.5; ctx.stroke();
+    });
+
+    // label: show GT line idx prominently
+    ctx.fillStyle = '#ffd040';
+    ctx.font = 'bold 13px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`GT:${gt}`, x0+4, y0-6);
+  });
+
+  // in-progress new line first click dot
+  if (segNewPoly && segNewPoly.length === 1) {
+    ctx.beginPath(); ctx.arc(segNewPoly[0][0],segNewPoly[0][1],PT_RADIUS,0,Math.PI*2);
+    ctx.fillStyle='rgba(100,180,255,0.9)'; ctx.fill();
+  }
+
+  // tooltip
+  if (segTooltip.visible) {
+    const tx = segTooltip.x, ty = segTooltip.y;
+    ctx.font = '11px monospace';
+    const w  = ctx.measureText(segTooltip.text).width + 12;
+    ctx.fillStyle = 'rgba(20,20,20,0.88)';
+    ctx.fillRect(tx+8, ty-16, w, 20);
+    ctx.fillStyle = '#ffd040';
+    ctx.textAlign = 'left';
+    ctx.fillText(segTooltip.text, tx+14, ty-1);
+  }
+}
+
+// ── canvas coordinate conversion ──────────────────────────
+function canvasToImage(cv, clientX, clientY) {
+  const rect = cv.getBoundingClientRect();
+  return [
+    (clientX - rect.left)  * (cv.width  / rect.width),
+    (clientY - rect.top)   * (cv.height / rect.height),
+  ];
+}
+
+// ── hit test ──────────────────────────────────────────────
+function hitTest(x, y) {
+  // corners of selected line first
+  if (segSelected >= 0) {
+    const r = getRect(segPageLines[segSelected]);
+    if (r) {
+      const c = rectCorners(r);
+      for (let ci=0; ci<c.length; ci++)
+        if (Math.hypot(x-c[ci][0], y-c[ci][1]) < HIT_RADIUS+4)
+          return {lineIdx:segSelected, cornerIdx:ci};
+    }
+  }
+  // rect interiors (non-deleted, reverse order so top lines win)
+  const vis = segPageLines
+    .map((ln,i) => ({ln,i}))
+    .filter(({ln}) => !ln._deleted)
+    .reverse();
+  for (const {ln,i} of vis) {
+    const r = getRect(ln); if (!r) continue;
+    const [x0,y0,x1,y1] = r;
+    if (x>=x0&&x<=x1&&y>=y0&&y<=y1) return {lineIdx:i, cornerIdx:-1};
+  }
+  return null;
+}
+
+// ── mouse events ──────────────────────────────────────────
+document.getElementById('seg-canvas').addEventListener('mousedown', e => {
+  if (!segMode) return;
+  e.preventDefault();
+  const cv = document.getElementById('seg-canvas');
+  const [x,y] = canvasToImage(cv, e.clientX, e.clientY);
+
+  if (segTool === 'add') {
+    segNewPoly = segNewPoly || [];
+    segNewPoly.push([Math.round(x), Math.round(y)]);
+    if (segNewPoly.length === 2) {
+      const [ax,ay]=[segNewPoly[0][0],segNewPoly[0][1]];
+      const [bx,by]=[segNewPoly[1][0],segNewPoly[1][1]];
+      const rx0=Math.min(ax,bx),ry0=Math.min(ay,by);
+      const rx1=Math.max(ax,bx),ry1=Math.max(ay,by);
+      const newId = segPageLines.length
+        ? Math.max(...segPageLines.map(l=>l.line_id??0))+1 : 0;
+      segPageLines.push({
+        line_id: newId,
+        baseline: [[rx0,Math.round((ry0+ry1)/2)],[rx1,Math.round((ry0+ry1)/2)]],
+        boundary_polygon: [[rx0,ry0],[rx1,ry0],[rx1,ry1],[rx0,ry1]],
+        bbox_corrected: [rx0,ry0,rx1,ry1],  // same as polygon for new lines
+        _rect: [rx0,ry0,rx1,ry1],
+        gt_line_idx: null,
+        _deleted: false,
+      });
+      segNewPoly  = [];
+      segSelected = segPageLines.length-1;
+      segDirty    = true;
+      setSegTool('select');
+      redrawCanvas();
+    } else { redrawCanvas(); }
+    return;
+  }
+
+  const hit = hitTest(x,y);
+  if (hit) {
+    if (hit.cornerIdx >= 0) {
+      segDragging = hit;
+    } else {
+      segSelectLine(hit.lineIdx);
+    }
+  } else {
+    segSelected = -1;
+    document.getElementById('seg-gt-link').value = '';
+    document.getElementById('seg-gt-link').placeholder = 'auto';
+    redrawCanvas();
+  }
+});
+
+document.getElementById('seg-canvas').addEventListener('mousemove', e => {
+  if (!segMode) return;
+  const cv = document.getElementById('seg-canvas');
+  const [x,y] = canvasToImage(cv, e.clientX, e.clientY);
+
+  // drag corner
+  if (segDragging) {
+    const ln = segPageLines[segDragging.lineIdx];
+    const r  = ln.bbox_corrected || getRect(ln);
+    if (!r) return;
+    let [x0,y0,x1,y1] = r;
+    switch(segDragging.cornerIdx) {
+      case 0: x0=Math.min(x,x1-10); y0=Math.min(y,y1-10); break;
+      case 1: x1=Math.max(x,x0+10); y0=Math.min(y,y1-10); break;
+      case 2: x1=Math.max(x,x0+10); y1=Math.max(y,y0+10); break;
+      case 3: x0=Math.min(x,x1-10); y1=Math.max(y,y0+10); break;
+    }
+    ln.bbox_corrected = [Math.round(x0),Math.round(y0),Math.round(x1),Math.round(y1)];
+    segDirty = true;
+    redrawCanvas();
+    return;
+  }
+
+  // hover tooltip — show line_id and gt for any line under cursor
+  const hit = hitTest(x,y);
+  if (hit && hit.cornerIdx < 0) {
+    const ln = segPageLines[hit.lineIdx];
+    const gt = segGT(ln);
+    segTooltip = {
+      visible: true, x: Math.round(x), y: Math.round(y),
+      text: `seg #${ln.line_id}  →  GT line ${gt}`,
+    };
+  } else {
+    segTooltip.visible = false;
+  }
+  redrawCanvas();
+});
+
+document.getElementById('seg-canvas').addEventListener('mouseup', () => {
+  if (segDragging) {
+    const ln = segPageLines[segDragging.lineIdx];
+    if (ln.bbox_corrected) {
+      const [x0,y0,x1,y1] = ln.bbox_corrected;
+      ln.baseline = [[x0,Math.round((y0+y1)/2)],[x1,Math.round((y0+y1)/2)]];
+    }
+    delete ln._rect;
+  }
+  segDragging = null;
+});
+
+// Escape cancels add mode
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape' && segTool==='add') { segNewPoly=[]; setSegTool('select'); }
+}, true);
+
+// ── save seg JSON ─────────────────────────────────────────
+async function segSaveJSON(silent=false) {
+  if (!segData) return;
+  const entry = _findSegEntry(currentPage);
+  if (entry) {
+    segPageLines.forEach(ln => {
+      if (!ln._deleted) ln.line_reviewed = true;
+      delete ln._rect;   // _rect is internal drag state — never save it
+    });
+    entry.lines = segPageLines;
+  }
+  const json = JSON.stringify(Array.isArray(segData)?segData:segData, null, 2);
+  if (segHandle) {
+    try {
+      let p = await segHandle.queryPermission({mode:'readwrite'});
+      if (p!=='granted') p = await segHandle.requestPermission({mode:'readwrite'});
+      if (p!=='granted') { _downloadSeg(json); return; }
+      const w = await segHandle.createWritable();
+      await w.write(json); await w.close();
+      if (!silent) showToast('📐 Seg saved → '+segHandle.name,'var(--green)');
+    } catch(e) { showToast('❌ Seg save failed: '+e.message,'var(--red)'); }
+  } else {
+    _downloadSeg(json);
+    if (!silent) showToast('⬇ Seg downloaded','var(--yellow)');
+  }
+  segDirty = false;
+}
+
+function _downloadSeg(json) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  a.download = 'segmentation_reviewed.json';
+  a.click();
+}
+
+// ── canvas resize on zoom ─────────────────────────────────
+function _segResizeCanvas() { if (segMode) redrawCanvas(); }
+
+
+</script>
+</body>
+</html>

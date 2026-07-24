@@ -42,10 +42,10 @@ oversight sacrificed — every line, at every confidence level, is still
 reviewed by a person before release.
 
 ---
-AraMS28k_pipeline_v3.png
 ## Pipeline overview
 
-![Pipeline overview](docs/pipeline.png)
+![Pipeline overview](docs/AraMS28k_pipeline_v3.png
+)
 
 Full stage-by-stage detail (page-anchor detection, greedy windowed
 alignment, thresholds) is in `docs/RefLAM.pdf`, Section 3.

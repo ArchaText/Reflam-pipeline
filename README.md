@@ -78,11 +78,10 @@ cp .env.example .env    # add your GEMINI_API_KEYS
 ## Usage
 
 ```bash
-python -m reflam.pipeline \
+python reflam/reflam_pipeline.py \
   --gt-file data/ground_truth/book_19.txt \
   --image-dir data/raw/book_19_pages \
   --output-dir data/output/book_19 \
-  --config configs/default.yaml
 ```
 
 Each page produces:

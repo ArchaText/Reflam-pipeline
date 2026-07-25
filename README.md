@@ -4,7 +4,7 @@
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
-[![Paper](https://img.shields.io/badge/paper-PDF-red.svg)](docs/RefLAM.pdf)
+[![Paper](https://img.shields.io/badge/paper-PDF-red.svg)](https://drive.google.com/file/d/1E8aGaMeDbUtK_FM5n4s3jLT9ER_Hx_hf/view?usp=sharing)
 
 RefLAM turns manuscript page images and an existing clean reference
 transcription into validated, line-level OCR training data — without
@@ -13,7 +13,7 @@ ever bypassing human review. It powers
 3,043-page dataset of genuine historical Arabic manuscripts with
 explicit main/margin layout annotation.
 
-📄 Full method, proofs, and evaluation: [`docs/RefLAM.pdf`](docs/RefLAM.pdf)
+📄 Full method, proofs, and evaluation: [`docs/RefLAM.pdf`](https://drive.google.com/file/d/1E8aGaMeDbUtK_FM5n4s3jLT9ER_Hx_hf/view?usp=sharing)
 
 ---
 

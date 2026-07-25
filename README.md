@@ -131,7 +131,7 @@ methodology and the comparison against prior-art throughput estimates.
 ## Dataset: AraMS-28k
 
 RefLAM was used to construct **AraMS-28k**. See the
-[dataset repository](https://github.com/your-org/arams-28k) for
+[dataset repository](https://github.com/ArchaText/AraMS-28k-Dataset) for
 download links, schema, and statistics.
 
 

@@ -4,7 +4,7 @@
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
-[![Paper](https://img.shields.io/badge/paper-PDF-red.svg)](https://drive.google.com/file/d/1E8aGaMeDbUtK_FM5n4s3jLT9ER_Hx_hf/view?usp=sharing)
+[![Paper](https://img.shields.io/badge/paper-PDF-red.svg)](https://arxiv.org/abs/2608.25140)
 
 RefLAM turns manuscript page images and an existing clean reference
 transcription into validated, line-level OCR training data — without
@@ -13,7 +13,7 @@ ever bypassing human review. It powers
 3,043-page dataset of genuine historical Arabic manuscripts with
 explicit main/margin layout annotation.
 
-📄 Full method, proofs, and evaluation: [`docs/RefLAM.pdf`](https://drive.google.com/file/d/1E8aGaMeDbUtK_FM5n4s3jLT9ER_Hx_hf/view?usp=sharing)
+📄 Full method, proofs, and evaluation: [`Reflam paper `](https://arxiv.org/abs/2608.25140)
 
 ---
 
@@ -161,14 +161,34 @@ download links, schema, and statistics.
 
 ## Citation
 
+If you use **AraMS-28k** in your research, please cite:
+
 ```bibtex
-@misc{reflam2026,
-  title  = {RefLAM: A Reference-Grounded Line Annotation Pipeline for Historical Arabic Manuscripts},
-  author = {TODO: Your Name},
-  year   = {2026},
-  note   = {arXiv preprint}
+@article{guechaoui2026arams28k,
+  title={AraMS-28k: The Largest Publicly Released Line-Level Dataset of Historical Arabic Manuscripts with Margin and Insertion-Anchor Annotations},
+  author={Guechaoui, Mohamed and Zellagui, Mohamed Diaa and Chaib, Souleyman and Dhelim, Sahraoui},
+  journal={arXiv preprint arXiv:2608.26921},
+  year={2026},
+  doi={10.48550/arXiv.2608.26921}
 }
 ```
+
+If you use **RefLAM** or its annotation pipeline, please also cite:
+
+```bibtex
+@article{guechaoui2026reflam,
+  title={RefLAM: A Reference-Grounded Line Annotation Pipeline for Historical Arabic Manuscripts},
+  author={Guechaoui, Mohamed and Zellagui, Mohamed Diaa and Chaib, Souleyman and Dhelim, Sahraoui},
+  journal={arXiv preprint arXiv:2608.25140},
+  year={2026},
+  doi={10.48550/arXiv.2608.25140}
+}
+```
+
+### Related papers
+
+- **AraMS-28k:** https://arxiv.org/abs/2608.26921
+- **RefLAM:** https://arxiv.org/abs/2608.25140
 
 ## License
 

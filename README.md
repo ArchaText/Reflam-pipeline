@@ -56,7 +56,6 @@ alignment, thresholds) is in `docs/RefLAM.pdf`, Section 3.
 
 ```
 reflam/ — pipeline package (segmentation, OCR, normalize, align, confidence)
-tools/  — browser-based human review app
 docs/   — paper, pipeline overview, proof of the Confidence-100 rule
 ```
 
